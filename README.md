@@ -1,5 +1,10 @@
 # EKS Production Stack
 
+[![apps](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/apps.yml/badge.svg)](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/apps.yml)
+[![charts](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/charts.yml/badge.svg)](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/charts.yml)
+[![helmfile](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/helmfile.yml/badge.svg)](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/helmfile.yml)
+[![aws](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/aws.yml/badge.svg)](https://github.com/maxyana84-lab/eks-production-stack/actions/workflows/aws.yml)
+
 A three-tier application (frontend, backend, PostgreSQL) on EKS. Every service is a Helm chart, and one
 `helmfile.yaml` deploys the whole stack, in dependency order, with one command.
 
@@ -14,6 +19,17 @@ A three-tier application (frontend, backend, PostgreSQL) on EKS. Every service i
    └──────────────────────────────────────────────────────┘   └────────────────────────────────────────────────┘
    Karpenter (NodePools app + database)    External Secrets Operator <- AWS Secrets Manager
 ```
+
+## Results
+
+Deployed once on a real AWS account (free plan, `eu-north-1`) with `helmfile -e free-tier sync` and checked against the exercise list:
+
+- pods scheduled on the right node groups (apps on `role=app`, PostgreSQL on `role=db`), `ExternalSecret` in `SecretSynced`
+- ALBs and the ExternalDNS records (`A`, `AAAA`, `TXT` ownership) created; frontend -> backend -> PostgreSQL working in the browser
+- a manual backup to S3 and a restore into a temporary database, with matching row counts
+- all Prometheus targets `UP`; the HPA scaled from 2 to 6 replicas under load
+
+The Karpenter load test with 20 replicas was not run: the account had a quota of 16 vCPU. Details and the problems found on the way: [What was found on a real run](#what-was-found-on-a-real-run-account-on-the-aws-free-plan-eu-north-1).
 
 | Part | Where |
 |---|---|
